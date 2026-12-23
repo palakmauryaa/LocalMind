@@ -4,6 +4,13 @@ import numpy as np
 import faiss
 
 from document_service import chunk_pages
+import json
+from pathlib import Path
+
+STORAGE_DIR = Path(__file__).resolve().parent / "storage"
+
+INDEX_PATH = STORAGE_DIR / "index.faiss"
+CHUNKS_PATH = STORAGE_DIR / "chunks.json"
 
 EMBED_MODEL = "nomic-embed-text"
 
@@ -46,6 +53,9 @@ def build_index(pages):
 
     chunks = chunk_pages(pages)
 
+    if not chunks:
+        raise ValueError("No document text found")
+
     texts = [
         "search_document: " + chunk["text"]
         for chunk in chunks
@@ -62,6 +72,9 @@ def build_index(pages):
 
     index = faiss.IndexFlatIP(vectors.shape[1])
     index.add(vectors)
+
+    # NEW: Save index and chunks permanently
+    save_index(index, chunks)
 
     return index, chunks
 def retrieve(question, index, chunks, k=3):
@@ -123,3 +136,32 @@ def generate_answer(question, sources):
     })
 
     return result["message"]["content"]
+def save_index(index, chunks):
+
+    STORAGE_DIR.mkdir(parents=True, exist_ok=True)
+
+    faiss.write_index(index, str(INDEX_PATH))
+
+    with open(CHUNKS_PATH, "w", encoding="utf-8") as f:
+        json.dump({
+            "embedding_model": EMBED_MODEL,
+            "chunks": chunks
+        }, f, ensure_ascii=False, indent=2)
+def load_index():
+
+    if not INDEX_PATH.exists() or not CHUNKS_PATH.exists():
+        return None, None
+
+    with open(CHUNKS_PATH, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    if data["embedding_model"] != EMBED_MODEL:
+        raise ValueError("Embedding model has changed")
+
+    index = faiss.read_index(str(INDEX_PATH))
+    chunks = data["chunks"]
+
+    if index.ntotal != len(chunks):
+        raise ValueError("Index and chunks do not match")
+
+    return index, chunks
