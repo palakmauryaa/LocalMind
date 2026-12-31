@@ -15,8 +15,9 @@ from pypdf.errors import PdfReadError
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
-
+from chat_routes import router as chat_router
 app = FastAPI(title="LocalMind AI")
+app.include_router(chat_router)
 
 MODEL = os.getenv("LOCALMIND_MODEL", "qwen2.5:1.5b")
 OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
