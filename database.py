@@ -1,8 +1,15 @@
 from pymongo import MongoClient
+import os
+
+MONGO_URI = os.getenv(
+    "LOCALMIND_MONGO_URI",
+    "mongodb://127.0.0.1:27017/"
+)
 
 client = MongoClient(
-    "mongodb://127.0.0.1:27017/",
-    serverSelectionTimeoutMS=5000
+    MONGO_URI,
+    serverSelectionTimeoutMS=5000,
+    tz_aware=True
 )
 
 db = client["localmind"]

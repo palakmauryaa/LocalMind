@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+pydantic
+requests
+pymongo
+python-multipart
+pypdf
+numpy
+faiss-cpu
+langchain-text-splitters
+streamlit

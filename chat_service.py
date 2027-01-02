@@ -8,6 +8,10 @@ LLM_MODEL = os.getenv(
     "LOCALMIND_MODEL",
     "qwen2.5:1.5b"
 )
+OLLAMA_URL = os.getenv(
+    "LOCALMIND_OLLAMA_URL",
+    "http://127.0.0.1:11434"
+).rstrip("/") + "/api/chat"
 
 
 

@@ -2,6 +2,9 @@ from pydantic import BaseModel, Field
 from datetime import datetime, timezone
 from typing import Literal
 from uuid import uuid4
+sources: list[dict] = Field(default_factory=list)
+document_id: str | None = None
+latency: float | None = None
 
 
 def current_time():

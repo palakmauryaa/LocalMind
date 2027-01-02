@@ -1,0 +1,50 @@
+services:
+
+  mongo:
+    image: mongo:8.0
+    volumes:
+      - mongo_data:/data/db
+
+  ollama:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+    volumes:
+      - ollama_data:/root/.ollama
+
+  backend:
+    build: .
+    ports:
+      - "127.0.0.1:8001:8000"
+    environment:
+      LOCALMIND_MONGO_URI: mongodb://mongo:27017/
+      LOCALMIND_OLLAMA_URL: http://ollama:11434
+      LOCALMIND_MODEL: qwen2.5:1.5b
+      LOCALMIND_STORAGE_DIR: /app/storage
+    volumes:
+      - faiss_data:/app/storage
+    depends_on:
+      - mongo
+      - ollama
+
+  frontend:
+    build: .
+    ports:
+      - "127.0.0.1:8502:8501"
+    environment:
+      LOCALMIND_API_URL: http://backend:8000
+    command:
+      - streamlit
+      - run
+      - frontend.py
+      - --server.address=0.0.0.0
+      - --server.port=8501
+      - --browser.gatherUsageStats=false
+    depends_on:
+      - backend
+
+volumes:
+  mongo_data:
+  ollama_data:
+  faiss_data:
+  

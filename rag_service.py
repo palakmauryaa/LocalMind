@@ -18,7 +18,10 @@ LLM_MODEL = os.getenv(
     "LOCALMIND_MODEL", "qwen2.5:1.5b"
 )
 
-BASE_URL = "http://127.0.0.1:11434"
+BASE_URL = os.getenv(
+    "LOCALMIND_OLLAMA_URL",
+    "http://127.0.0.1:11434"
+).rstrip("/")
 
 
 def local_post(endpoint, payload):

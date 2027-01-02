@@ -16,11 +16,18 @@ from pypdf.errors import PdfReadError
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from chat_routes import router as chat_router
+from chat_service import get_conversation, save_turn
+from chat_schemas import Message
 app = FastAPI(title="LocalMind AI")
 app.include_router(chat_router)
 
 MODEL = os.getenv("LOCALMIND_MODEL", "qwen2.5:1.5b")
-OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
+OLLAMA_BASE_URL = os.getenv(
+    "LOCALMIND_OLLAMA_URL",
+    "http://127.0.0.1:11434"
+)
+
+OLLAMA_URL = OLLAMA_BASE_URL.rstrip("/") + "/api/chat"
 
 
 class ChatRequest(BaseModel):
@@ -158,10 +165,13 @@ class RAGRequest(BaseModel):
 
     document_id: str
     question: str = Field(min_length=1, max_length=1000)
+    conversation_id: str | None = None
 
 
 @app.post("/rag/ask")
 def rag_ask(data: RAGRequest):
+
+    start = time.perf_counter()
 
     if data.document_id not in indexes:
         raise HTTPException(
@@ -169,9 +179,19 @@ def rag_ask(data: RAGRequest):
             "Document has not been indexed"
         )
 
+    if data.conversation_id:
+        get_conversation(data.conversation_id)
+
     index, chunks = indexes[data.document_id]
 
+    user_message = Message(
+        role="user",
+        content=data.question,
+        document_id=data.document_id
+    )
+
     try:
+
         sources = retrieve(
             data.question, index, chunks
         )
@@ -181,10 +201,31 @@ def rag_ask(data: RAGRequest):
         )
 
     except requests.exceptions.RequestException:
-        raise HTTPException(502, "Ollama request failed")
+        raise HTTPException(
+            502, "Ollama request failed"
+        )
+
+    latency = round(time.perf_counter() - start, 2)
+
+    if data.conversation_id:
+
+        assistant_message = Message(
+            role="assistant",
+            content=answer,
+            sources=sources,
+            document_id=data.document_id,
+            latency=latency
+        )
+
+        save_turn(
+            data.conversation_id,
+            user_message,
+            assistant_message
+        )
 
     return {
         "question": data.question,
         "answer": answer,
-        "sources": sources
+        "sources": sources,
+        "latency": latency
     }
